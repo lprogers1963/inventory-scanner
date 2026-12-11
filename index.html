@@ -7,7 +7,7 @@
 <title>Restaurant Inventory</title>
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-
+let savedEntries = 0;
 <style>
 body {
     font-family: Arial, sans-serif;
@@ -362,6 +362,14 @@ async function startSession() {
 
         document.getElementById("upc").focus();
 
+        savedEntries = 0;
+
+
+        document.getElementById("entryCount").textContent =
+        "Entries saved: 0";
+
+        document.getElementById("recentEntries").innerHTML = "";
+        
         setStatus("Inventory session started.");
 
     }
