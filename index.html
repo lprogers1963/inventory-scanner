@@ -175,6 +175,8 @@ let requestNumber = 0;
 let savedEntries = 0;
 let scanner = null;
 let scanning = false;
+let lastScannedUPC = "";
+let matchingScanCount = 0;
 
 function callBridge(action, payload = {}) {
 
@@ -407,14 +409,15 @@ document.getElementById("quantity").addEventListener("keydown", function(event) 
 
 // Phone camera scanner
 
+
 async function startCamera() {
-    
-    console.log("Start Camera button clicked");
-    console.log("Html5Qrcode available:", typeof Html5Qrcode);
-    
+
     if (scanning) return;
 
     try {
+
+        lastScannedUPC = "";
+        matchingScanCount = 0;
 
         setStatus("Starting camera...");
 
@@ -435,13 +438,29 @@ async function startCamera() {
 
             async function(decodedText) {
 
-                document.getElementById("upc").value = decodedText;
+                const upc = decodedText.trim();
+
+                if (upc === lastScannedUPC) {
+                    matchingScanCount++;
+                } else {
+                    lastScannedUPC = upc;
+                    matchingScanCount = 1;
+                }
+
+                setStatus(
+                    "Reading barcode... " +
+                    matchingScanCount + " of 3"
+                );
+
+                if (matchingScanCount < 3) return;
 
                 await stopCamera();
 
+                document.getElementById("upc").value = upc;
+
                 document.getElementById("quantity").focus();
 
-                setStatus("Barcode scanned. Enter quantity.");
+                setStatus("Barcode confirmed. Enter quantity.");
 
             },
 
