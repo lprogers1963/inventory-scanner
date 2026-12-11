@@ -1,13 +1,195 @@
-
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Inventory Scanner</title>
+    <title>Restaurant Inventory Scanner</title>
+
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        button {
+            padding: 14px;
+            margin: 8px;
+            width: 90%;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        input {
+            padding: 12px;
+            width: 85%;
+            font-size: 18px;
+            margin: 10px;
+        }
+
+        #reader {
+            width: 100%;
+            margin: 15px auto;
+        }
+
+        #upc {
+            font-weight: bold;
+            color: #087a35;
+        }
+
+        #status {
+            margin: 15px;
+            font-weight: bold;
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Restaurant Inventory Scanner</h1>
-    <p>Scanner webpage is working.</p>
+
+<div class="container">
+
+    <h2>Restaurant Inventory Scanner</h2>
+
+    <p>Scan a product barcode using your phone camera.</p>
+
+    <div id="reader"></div>
+
+    <button onclick="startScanner()">START CAMERA</button>
+
+    <button onclick="stopScanner()">STOP CAMERA</button>
+
+    <hr>
+
+    <h3>Scanned UPC</h3>
+
+    <input type="text" id="upc" readonly placeholder="UPC will appear here">
+
+    <button onclick="copyUPC()">COPY UPC</button>
+
+    <div id="status">Ready to scan.</div>
+
+</div>
+
+<script>
+
+let scanner = null;
+let scanning = false;
+
+async function startScanner() {
+
+    if (scanning) return;
+
+    const status = document.getElementById("status");
+
+    try {
+
+        status.textContent = "Starting camera...";
+
+        scanner = new Html5Qrcode("reader");
+
+        const config = {
+            fps: 10,
+            qrbox: { width: 280, height: 140 },
+            aspectRatio: 1.5,
+            formatsToSupport: [
+                Html5QrcodeSupportedFormats.UPC_A,
+                Html5QrcodeSupportedFormats.UPC_E,
+                Html5QrcodeSupportedFormats.EAN_13,
+                Html5QrcodeSupportedFormats.EAN_8
+            ]
+        };
+
+        await scanner.start(
+            { facingMode: "environment" },
+            config,
+
+            (decodedText) => {
+
+                document.getElementById("upc").value = decodedText;
+
+                status.textContent = "Barcode scanned successfully!";
+
+                stopScanner();
+
+            },
+
+            () => {
+                // Ignore unsuccessful frame reads.
+            }
+        );
+
+        scanning = true;
+
+        status.textContent = "Camera is running. Point at a barcode.";
+
+    }
+    catch (error) {
+
+        scanning = false;
+
+        status.textContent = "Camera error: " + error;
+
+        console.error(error);
+
+    }
+
+}
+
+async function stopScanner() {
+
+    if (scanner && scanning) {
+
+        try {
+
+            await scanner.stop();
+
+            scanning = false;
+
+            status.textContent = "Camera stopped.";
+
+        }
+        catch (error) {
+
+            console.error(error);
+
+        }
+
+    }
+
+}
+
+async function copyUPC() {
+
+    const upc = document.getElementById("upc").value;
+
+    if (!upc) {
+        alert("Scan a barcode first.");
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(upc);
+        document.getElementById("status").textContent = "UPC copied.";
+    }
+    catch (error) {
+        document.getElementById("status").textContent =
+            "Unable to copy. UPC: " + upc;
+    }
+
+}
+
+</script>
+
 </body>
 </html>
