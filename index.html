@@ -111,6 +111,14 @@ th { background: #eee; }
         START INVENTORY
     </button>
 
+<div id="setupStatus" style="
+    margin-top:15px;
+    padding:12px;
+    background:#eee;
+    border-radius:6px;">
+    Connecting to inventory database...
+</div>
+    
 </div>
 
 <!-- INVENTORY ENTRY -->
@@ -463,7 +471,14 @@ async function addItem() {
 }
 
 function setStatus(message) {
+
     document.getElementById("status").textContent = message;
+
+    const setupStatus = document.getElementById("setupStatus");
+
+    if (setupStatus) {
+        setupStatus.textContent = message;
+    }
 }
 
 function escapeHtml(value) {
