@@ -172,6 +172,8 @@ const API_URL =
 
 let requestNumber = 0;
 let savedEntries = 0;
+let scanner = null;
+let scanning = false;
 
 function callBridge(action, payload = {}) {
 
@@ -405,7 +407,10 @@ document.getElementById("quantity").addEventListener("keydown", function(event) 
 // Phone camera scanner
 
 async function startCamera() {
-
+    
+    console.log("Start Camera button clicked");
+    console.log("Html5Qrcode available:", typeof Html5Qrcode);
+    
     if (scanning) return;
 
     try {
