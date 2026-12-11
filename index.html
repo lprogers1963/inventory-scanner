@@ -82,8 +82,6 @@ th { background: #eee; }
 
 <body>
 
-<iframe id="bridgeFrame" style="display:none"></iframe>
-
 <div class="container">
 
 <h2>Restaurant Inventory</h2>
@@ -166,30 +164,77 @@ th { background: #eee; }
 
 <script>
 
-// Google Apps Script connection
 
-const BRIDGE_URL =
-"https://script.google.com/macros/s/AKfycby95PlLepvmfdrbp58UKjJtKEKr44h8lqLmnPKEss7ZwJLTzBt2gZgdUMfJo5UhbELLKw/exec?mode=bridge";
+// Google Apps Script connection using JSONP
 
-const bridgeFrame = document.getElementById("bridgeFrame");
+const API_URL =
+"https://script.google.com/macros/s/AKfycby95PlLepvmfdrbp58UKjJtKEKr44h8lqLmnPKEss7ZwJLTzBt2gZgdUMfJo5UhbELLKw/exec";
 
 let requestNumber = 0;
-let pendingRequests = {};
-let bridgeReady = false;
 
-let currentSession = null;
-let scanner = null;
-let scanning = false;
-let savedEntries = 0;
+function callBridge(action, payload = {}) {
+
+    return new Promise((resolve, reject) => {
+
+        const callbackName =
+            "inventoryCallback_" + (++requestNumber);
+
+        const params = new URLSearchParams();
+
+        params.set("mode", "api");
+        params.set("action", action);
+        params.set("callback", callbackName);
+
+        Object.keys(payload).forEach(key => {
+            params.set(key, payload[key]);
+        });
+
+        const script = document.createElement("script");
+
+        const timeout = setTimeout(() => {
+            cleanup();
+            reject(new Error("Apps Script request timed out."));
+        }, 20000);
+
+        function cleanup() {
+            clearTimeout(timeout);
+            delete window[callbackName];
+            script.remove();
+        }
+
+        window[callbackName] = function(response) {
+
+            cleanup();
+
+            if (response && response.success) {
+                resolve(response.data);
+            } else {
+                reject(new Error(
+                    response?.error || "Inventory request failed."
+                ));
+            }
+
+        };
+
+        script.onerror = function() {
+            cleanup();
+            reject(new Error("Unable to connect to Apps Script."));
+        };
+
+        script.src = API_URL + "?" + params.toString();
+
+        document.body.appendChild(script);
+
+    });
+
+}
+
 
 // Connect to Apps Script
 
-bridgeFrame.onload = function() {
-    bridgeReady = true;
+window.addEventListener("load", function() {
     loadSetupData();
-};
-
-bridgeFrame.src = BRIDGE_URL;
+});
 
 function callBridge(action, payload = {}) {
 
