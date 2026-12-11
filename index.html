@@ -236,50 +236,60 @@ window.addEventListener("load", function() {
     loadSetupData();
 });
 
+
 function callBridge(action, payload = {}) {
 
     return new Promise((resolve, reject) => {
 
-        if (!bridgeReady || !bridgeFrame.contentWindow) {
-            reject(new Error("Inventory connection is not ready."));
-            return;
+        const callbackName =
+            "inventoryCallback_" + (++requestNumber);
+
+        const params = new URLSearchParams();
+
+        params.set("mode", "api");
+        params.set("action", action);
+        params.set("callback", callbackName);
+
+        Object.keys(payload).forEach(key => {
+            params.set(key, payload[key]);
+        });
+
+        const script = document.createElement("script");
+
+        const timeout = setTimeout(() => {
+            cleanup();
+            reject(new Error("Apps Script request timed out."));
+        }, 20000);
+
+        function cleanup() {
+            clearTimeout(timeout);
+            delete window[callbackName];
+            script.remove();
         }
 
-        const requestId = ++requestNumber;
+        window[callbackName] = function(response) {
 
-        pendingRequests[requestId] = { resolve, reject };
+            cleanup();
 
-        bridgeFrame.contentWindow.postMessage({
-            source: "inventoryApp",
-            requestId: requestId,
-            action: action,
-            payload: payload
-        }, "*");
+            if (response && response.success) {
+                resolve(response.data);
+            } else {
+                reject(new Error(
+                    response?.error || "Inventory request failed."
+                ));
+            }
+        };
 
+        script.onerror = function() {
+            cleanup();
+            reject(new Error("Unable to connect to Apps Script."));
+        };
+
+        script.src = API_URL + "?" + params.toString();
+
+        document.body.appendChild(script);
     });
 }
-
-window.addEventListener("message", function(event) {
-
-    if (event.source !== bridgeFrame.contentWindow) return;
-
-    const message = event.data;
-
-    if (!message || message.source !== "inventoryBridge") return;
-
-    const request = pendingRequests[message.requestId];
-
-    if (!request) return;
-
-    delete pendingRequests[message.requestId];
-
-    if (message.success) {
-        request.resolve(message.data);
-    } else {
-        request.reject(new Error(message.error || "Inventory request failed."));
-    }
-
-});
 
 // Load employee and location lists
 
