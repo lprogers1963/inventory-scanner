@@ -1,193 +1,487 @@
+
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Restaurant Inventory Scanner</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restaurant Inventory</title>
 
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            background: #f5f5f5;
-            text-align: center;
-        }
-
-        .container {
-            max-width: 500px;
-            margin: auto;
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-        }
-
-        button {
-            padding: 14px;
-            margin: 8px;
-            width: 90%;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        input {
-            padding: 12px;
-            width: 85%;
-            font-size: 18px;
-            margin: 10px;
-        }
-
-        #reader {
-            width: 100%;
-            margin: 15px auto;
-        }
-
-        #upc {
-            font-weight: bold;
-            color: #087a35;
-        }
-
-        #status {
-            margin: 15px;
-            font-weight: bold;
-        }
-    </style>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f3f4f6;
+    margin: 0;
+    padding: 16px;
+}
+.container {
+    max-width: 650px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+}
+h2 { text-align: center; }
+label {
+    display: block;
+    font-weight: bold;
+    margin-top: 16px;
+}
+input, select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 13px;
+    margin-top: 6px;
+    font-size: 17px;
+}
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    font-size: 16px;
+    border: none;
+    border-radius: 6px;
+    background: #1769aa;
+    color: white;
+    cursor: pointer;
+}
+button.secondary { background: #555; }
+button:disabled { background: #999; }
+#reader {
+    width: 100%;
+    margin-top: 15px;
+}
+#status {
+    margin-top: 16px;
+    padding: 12px;
+    background: #eee;
+    border-radius: 6px;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 18px;
+}
+th, td {
+    border-bottom: 1px solid #ddd;
+    padding: 9px 5px;
+    text-align: left;
+}
+th { background: #eee; }
+.hidden { display: none; }
+.session-info {
+    background: #eaf3fb;
+    padding: 12px;
+    border-radius: 6px;
+    margin-top: 15px;
+    overflow-wrap: anywhere;
+}
+</style>
 </head>
 
 <body>
 
+<iframe id="bridgeFrame" style="display:none"></iframe>
+
 <div class="container">
 
-    <h2>Restaurant Inventory Scanner</h2>
+<h2>Restaurant Inventory</h2>
 
-    <p>Scan a product barcode using your phone camera.</p>
+<!-- SESSION SETUP -->
+
+<div id="setupScreen">
+
+    <h3>Start Inventory Session</h3>
+
+    <label>Employee</label>
+    <select id="employee">
+        <option value="">Loading employees...</option>
+    </select>
+
+    <label>Location</label>
+    <select id="location">
+        <option value="">Loading locations...</option>
+    </select>
+
+    <label>Inventory Date</label>
+    <input type="date" id="inventoryDate">
+
+    <button id="startButton" onclick="startSession()" disabled>
+        START INVENTORY
+    </button>
+
+</div>
+
+<!-- INVENTORY ENTRY -->
+
+<div id="entryScreen" class="hidden">
+
+    <div class="session-info" id="sessionInfo"></div>
+
+    <h3>Inventory Entry</h3>
+
+    <button onclick="startCamera()">SCAN WITH PHONE CAMERA</button>
+    <button class="secondary" onclick="stopCamera()">STOP CAMERA</button>
 
     <div id="reader"></div>
 
-    <button onclick="startScanner()">START CAMERA</button>
+    <label>UPC Barcode</label>
+    <input type="text" id="upc" placeholder="Scan or enter UPC"
+           autocomplete="off" inputmode="text">
 
-    <button onclick="stopScanner()">STOP CAMERA</button>
+    <label>Quantity</label>
+    <input type="number" id="quantity" min="0.01" step="any"
+           placeholder="Enter quantity">
 
-    <hr>
+    <button onclick="addItem()">ADD INVENTORY ITEM</button>
 
-    <h3>Scanned UPC</h3>
+    <div id="status">Ready.</div>
 
-    <input type="text" id="upc" readonly placeholder="UPC will appear here">
+    <h3>Recent Entries</h3>
 
-    <button onclick="copyUPC()">COPY UPC</button>
+    <table>
+        <thead>
+            <tr>
+                <th>UPC</th>
+                <th>Quantity</th>
+            </tr>
+        </thead>
+        <tbody id="recentEntries"></tbody>
+    </table>
 
-    <div id="status">Ready to scan.</div>
+    <p id="entryCount">Entries saved: 0</p>
+
+</div>
 
 </div>
 
 <script>
 
+// Google Apps Script connection
+
+const BRIDGE_URL =
+"https://script.google.com/macros/s/AKfycby95PlLepvmfdrbp58UKjJtKEKr44h8lqLmnPKEss7ZwJLTzBt2gZgdUMfJo5UhbELLKw/exec?mode=bridge";
+
+const bridgeFrame = document.getElementById("bridgeFrame");
+
+let requestNumber = 0;
+let pendingRequests = {};
+let bridgeReady = false;
+
+let currentSession = null;
 let scanner = null;
 let scanning = false;
+let savedEntries = 0;
 
-async function startScanner() {
+// Connect to Apps Script
 
-    if (scanning) return;
+bridgeFrame.onload = function() {
+    bridgeReady = true;
+    loadSetupData();
+};
 
-    const status = document.getElementById("status");
+bridgeFrame.src = BRIDGE_URL;
+
+function callBridge(action, payload = {}) {
+
+    return new Promise((resolve, reject) => {
+
+        if (!bridgeReady || !bridgeFrame.contentWindow) {
+            reject(new Error("Inventory connection is not ready."));
+            return;
+        }
+
+        const requestId = ++requestNumber;
+
+        pendingRequests[requestId] = { resolve, reject };
+
+        bridgeFrame.contentWindow.postMessage({
+            source: "inventoryApp",
+            requestId: requestId,
+            action: action,
+            payload: payload
+        }, "*");
+
+    });
+}
+
+window.addEventListener("message", function(event) {
+
+    if (event.source !== bridgeFrame.contentWindow) return;
+
+    const message = event.data;
+
+    if (!message || message.source !== "inventoryBridge") return;
+
+    const request = pendingRequests[message.requestId];
+
+    if (!request) return;
+
+    delete pendingRequests[message.requestId];
+
+    if (message.success) {
+        request.resolve(message.data);
+    } else {
+        request.reject(new Error(message.error || "Inventory request failed."));
+    }
+
+});
+
+// Load employee and location lists
+
+async function loadSetupData() {
+
+    const status = document.getElementById("startButton");
 
     try {
 
-        status.textContent = "Starting camera...";
+        setStatus("Loading employees and locations...");
+
+        const data = await callBridge("getSetupData");
+
+        const employeeSelect = document.getElementById("employee");
+        const locationSelect = document.getElementById("location");
+
+        employeeSelect.innerHTML = '<option value="">Select Employee</option>';
+        locationSelect.innerHTML = '<option value="">Select Location</option>';
+
+        data.employees.forEach(employee => {
+            employeeSelect.add(new Option(employee, employee));
+        });
+
+        data.locations.forEach(location => {
+            locationSelect.add(new Option(location, location));
+        });
+
+        status.disabled = false;
+        setStatus("Ready to start inventory.");
+
+    }
+    catch (error) {
+        setStatus("Unable to load setup data: " + error.message);
+    }
+}
+
+// Start inventory session
+
+async function startSession() {
+
+    const employee = document.getElementById("employee").value;
+    const location = document.getElementById("location").value;
+    const inventoryDate = document.getElementById("inventoryDate").value;
+
+    if (!employee || !location || !inventoryDate) {
+        setStatus("Please select employee, location, and date.");
+        return;
+    }
+
+    try {
+
+        document.getElementById("startButton").disabled = true;
+
+        setStatus("Creating inventory session...");
+
+        currentSession = await callBridge("startSession", {
+            employee: employee,
+            location: location,
+            inventoryDate: inventoryDate
+        });
+
+        document.getElementById("sessionInfo").innerHTML =
+            "<strong>Employee:</strong> " + escapeHtml(currentSession.employee) +
+            "<br><strong>Location:</strong> " + escapeHtml(currentSession.location) +
+            "<br><strong>Date:</strong> " + escapeHtml(currentSession.inventoryDate) +
+            "<br><strong>Session:</strong> " + escapeHtml(currentSession.sessionId);
+
+        document.getElementById("setupScreen").classList.add("hidden");
+        document.getElementById("entryScreen").classList.remove("hidden");
+
+        document.getElementById("upc").focus();
+
+        setStatus("Inventory session started.");
+
+    }
+    catch (error) {
+
+        document.getElementById("startButton").disabled = false;
+        setStatus("Unable to start session: " + error.message);
+
+    }
+}
+
+// PC barcode scanner and manual UPC entry
+
+document.getElementById("upc").addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("quantity").focus();
+    }
+
+});
+
+document.getElementById("quantity").addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        event.preventDefault();
+        addItem();
+    }
+
+});
+
+// Phone camera scanner
+
+async function startCamera() {
+
+    if (scanning) return;
+
+    try {
+
+        setStatus("Starting camera...");
 
         scanner = new Html5Qrcode("reader");
 
-        const config = {
-            fps: 10,
-            qrbox: { width: 280, height: 140 },
-            aspectRatio: 1.5,
-            formatsToSupport: [
-                Html5QrcodeSupportedFormats.UPC_A,
-                Html5QrcodeSupportedFormats.UPC_E,
-                Html5QrcodeSupportedFormats.EAN_13,
-                Html5QrcodeSupportedFormats.EAN_8
-            ]
-        };
-
         await scanner.start(
             { facingMode: "environment" },
-            config,
+            {
+                fps: 10,
+                qrbox: { width: 280, height: 140 },
+                formatsToSupport: [
+                    Html5QrcodeSupportedFormats.UPC_A,
+                    Html5QrcodeSupportedFormats.UPC_E,
+                    Html5QrcodeSupportedFormats.EAN_13,
+                    Html5QrcodeSupportedFormats.EAN_8
+                ]
+            },
 
-            (decodedText) => {
+            async function(decodedText) {
 
                 document.getElementById("upc").value = decodedText;
 
-                status.textContent = "Barcode scanned successfully!";
+                await stopCamera();
 
-                stopScanner();
+                document.getElementById("quantity").focus();
+
+                setStatus("Barcode scanned. Enter quantity.");
 
             },
 
-            () => {
-                // Ignore unsuccessful frame reads.
-            }
+            function() {}
+
         );
 
         scanning = true;
 
-        status.textContent = "Camera is running. Point at a barcode.";
+        setStatus("Camera running. Point at barcode.");
 
     }
     catch (error) {
 
         scanning = false;
 
-        status.textContent = "Camera error: " + error;
-
-        console.error(error);
+        setStatus("Camera error: " + error);
 
     }
 
 }
 
-async function stopScanner() {
+async function stopCamera() {
 
     if (scanner && scanning) {
 
         try {
-
             await scanner.stop();
-
-            scanning = false;
-
-            status.textContent = "Camera stopped.";
-
         }
         catch (error) {
-
             console.error(error);
-
         }
+
+        scanning = false;
+        scanner = null;
 
     }
 
 }
 
-async function copyUPC() {
+// Save inventory item
 
-    const upc = document.getElementById("upc").value;
+async function addItem() {
+
+    const upc = document.getElementById("upc").value.trim();
+    const quantity = document.getElementById("quantity").value;
 
     if (!upc) {
-        alert("Scan a barcode first.");
+        setStatus("Please scan or enter a UPC.");
+        return;
+    }
+
+    if (!quantity || Number(quantity) <= 0 || !Number.isFinite(Number(quantity))) {
+        setStatus("Please enter a valid quantity greater than zero.");
         return;
     }
 
     try {
-        await navigator.clipboard.writeText(upc);
-        document.getElementById("status").textContent = "UPC copied.";
+
+        setStatus("Saving inventory item...");
+
+        const result = await callBridge("addItem", {
+            sessionId: currentSession.sessionId,
+            upc: upc,
+            quantity: Number(quantity)
+        });
+
+        if (!result.success) {
+            throw new Error(result.message || "Unable to save item.");
+        }
+
+        const table = document.getElementById("recentEntries");
+        const row = table.insertRow(0);
+
+        row.insertCell(0).textContent = upc;
+        row.insertCell(1).textContent = quantity;
+
+        savedEntries++;
+
+        document.getElementById("entryCount").textContent =
+            "Entries saved: " + savedEntries;
+
+        document.getElementById("upc").value = "";
+        document.getElementById("quantity").value = "";
+
+        document.getElementById("upc").focus();
+
+        setStatus("Item saved successfully.");
+
     }
     catch (error) {
-        document.getElementById("status").textContent =
-            "Unable to copy. UPC: " + upc;
+
+        setStatus("Unable to save item: " + error.message);
+
     }
 
 }
+
+function setStatus(message) {
+    document.getElementById("status").textContent = message;
+}
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function(character) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[character];
+    });
+}
+
+// Default inventory date
+
+document.getElementById("inventoryDate").value =
+    new Date().toLocaleDateString("en-CA");
 
 </script>
 
