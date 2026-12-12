@@ -229,6 +229,17 @@ function callBridge(action, payload = {}) {
 
         script.src = API_URL + "?" + params.toString();
 
+        console.log("Inventory API request:", script.src);
+
+        script.onload = function() {
+        console.log("Inventory API script loaded:", action);
+        };
+
+        script.onerror = function() {
+            console.error("Inventory API script failed:", action);
+            cleanup();
+            reject(new Error("Unable to connect to Apps Script."));
+        };
         document.body.appendChild(script);
 
     });
