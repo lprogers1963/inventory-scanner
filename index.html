@@ -137,6 +137,16 @@ th { background: #eee; }
     <input type="text" id="upc" placeholder="Scan or enter UPC"
            autocomplete="off" inputmode="text">
 
+    <div class="form-group">
+        <label for="productName">Product Name</label>
+        <input
+            type="text"
+            id="productName"
+            placeholder="Product name will appear here"
+            autocomplete="off"
+        >
+    </div>
+    
     <label>Quantity</label>
     <input type="number" id="quantity" min="0.01" step="any"
            placeholder="Enter quantity">
@@ -508,7 +518,38 @@ function escapeHtml(value) {
         }[character];
     });
 }
- 
+
+async function lookupScannedProduct(upc) {
+    const productNameInput = document.getElementById("productName");
+
+    productNameInput.value = "";
+    productNameInput.readOnly = false;
+    productNameInput.placeholder = "Looking up product...";
+
+    try {
+        const result = await callBridge("lookupProduct", {
+            upc: upc
+        });
+
+        if (result.found) {
+            productNameInput.value = result.productName;
+            productNameInput.readOnly = true;
+            setStatus("Product found: " + result.productName);
+        } else {
+            productNameInput.value = "";
+            productNameInput.readOnly = false;
+            productNameInput.placeholder = "Enter product name";
+            productNameInput.focus();
+            setStatus("Product not found. Please enter the product name.");
+        }
+
+    } catch (error) {
+        productNameInput.readOnly = false;
+        productNameInput.placeholder = "Enter product name";
+        setStatus("Product lookup failed: " + error.message);
+    }
+}
+    
 
 // Default inventory date
 
