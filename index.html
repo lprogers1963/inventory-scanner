@@ -171,88 +171,11 @@ th { background: #eee; }
 const API_URL =
   "https://inventory-api.intermec-lprogers.workers.dev/";
 
-let requestNumber = 0;
 let savedEntries = 0;
 let scanner = null;
 let scanning = false;
 let lastScannedUPC = "";
 let matchingScanCount = 0;
-
-function callBridge(action, payload = {}) {
-
-    return new Promise((resolve, reject) => {
-
-        const callbackName =
-            "inventoryCallback_" + (++requestNumber);
-
-        const params = new URLSearchParams();
-
-        params.set("mode", "api");
-        params.set("action", action);
-        params.set("callback", callbackName);
-
-        Object.keys(payload).forEach(key => {
-            params.set(key, payload[key]);
-        });
-
-        const script = document.createElement("script");
-
-        const timeout = setTimeout(() => {
-            cleanup();
-            reject(new Error("Apps Script request timed out."));
-        }, 20000);
-
-        function cleanup() {
-            clearTimeout(timeout);
-            delete window[callbackName];
-            script.remove();
-        }
-
-window[callbackName] = function(response) {
-
-    document.body.insertAdjacentHTML(
-        "beforeend",
-        '<div style="background:#dff0d8;color:#000;padding:12px;margin:10px;">' +
-        'JSONP CALLBACK RECEIVED: ' +
-        JSON.stringify(response) +
-        '</div>'
-    );
-
-    cleanup();
-
-    if (response && response.success) {
-        resolve(response.data);
-    } else {
-        reject(new Error(
-            response?.error || "Inventory request failed."
-        ));
-    }
-
-};
-
-        script.onerror = function() {
-            cleanup();
-            reject(new Error("Unable to connect to Apps Script."));
-        };
-
-        script.src = API_URL + "?" + params.toString();
-
-        console.log("Inventory API request:", script.src);
-
-        script.onload = function() {
-        console.log("Inventory API script loaded:", action);
-        };
-
-        script.onerror = function() {
-            console.error("Inventory API script failed:", action);
-            cleanup();
-            reject(new Error("Unable to connect to Apps Script."));
-        };
-        document.body.appendChild(script);
-
-    });
-
-}
 
 // Connect to Apps Script
 
