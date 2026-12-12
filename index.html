@@ -134,8 +134,13 @@ th { background: #eee; }
     <div id="reader"></div>
 
     <label>UPC Barcode</label>
-    <input type="text" id="upc" placeholder="Scan or enter UPC"
-           autocomplete="off" inputmode="text">
+    <input 
+            type="text"
+            id="upc" 
+            placeholder="Scan or enter UPC"
+            onchange="lookupScannedProduct(this.value)"
+            autocomplete="off"
+            inputmode="text">
 
     <div class="form-group">
         <label for="productName">Product Name</label>
@@ -394,10 +399,15 @@ async function startCamera() {
 
                 await stopCamera();
 
-                document.getElementById("upc").value = upc;
+            document.getElementById("upc").value = upc;
+            
+            await lookupScannedProduct(upc);
+            
+            if (document.getElementById("productName").readOnly) {
                 document.getElementById("quantity").focus();
+            }
 
-                setStatus("Barcode confirmed. Enter quantity.");
+            setStatus("Barcode confirmed. Enter quantity.");
 
             },
 
