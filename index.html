@@ -109,6 +109,32 @@ th { background: #eee; }
         START INVENTORY
     </button>
 
+    
+<hr style="margin-top:25px;">
+
+<h3>Reopen Existing Inventory Session</h3>
+
+<button
+    type="button"
+    class="secondary"
+    onclick="loadCompletedSessions()">
+    LOAD COMPLETED SESSIONS
+</button>
+
+<label>Select Inventory Session</label>
+<select id="completedSessionSelect">
+    <option value="">Load completed sessions first...</option>
+</select>
+
+<button
+    type="button"
+    id="reopenButton"
+    onclick="reopenSelectedSession()"
+    disabled>
+    REOPEN INVENTORY
+</button>
+
+
 <div id="setupStatus" style="
     margin-top:15px;
     padding:12px;
