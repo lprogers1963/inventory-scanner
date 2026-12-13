@@ -680,6 +680,9 @@ async function loadCompletedSessions() {
             const option = document.createElement("option");
 
             option.value = session.sessionId;
+            option.dataset.employee = session.employee;
+            option.dataset.location = session.location;
+            option.dataset.inventoryDate = session.inventoryDate;
             option.textContent =
                 session.employee + " | " +
                 session.location + " | " +
