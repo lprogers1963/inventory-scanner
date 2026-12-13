@@ -528,6 +528,54 @@ async function addItem() {
 
 }
 
+async function endSession() {
+
+    if (!currentSession || !currentSession.sessionId) {
+        setStatus("No active inventory session.");
+        return;
+    }
+
+    const confirmed = confirm(
+        "Are you sure you want to end this inventory session?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+        setStatus("Completing inventory session...");
+
+        await callBridge("endSession", {
+            sessionId: currentSession.sessionId
+        });
+
+        setStatus("Inventory session completed successfully.");
+
+        // Prevent further inventory entries
+        document.getElementById("upc").disabled = true;
+        document.getElementById("productName").disabled = true;
+        document.getElementById("quantity").disabled = true;
+
+        // Disable Add Item button
+        const buttons = document.querySelectorAll("button");
+
+        buttons.forEach(button => {
+            if (button.textContent.trim().toUpperCase() === "ADD ITEM") {
+                button.disabled = true;
+            }
+        });
+
+        // Disable End Inventory button
+        buttons.forEach(button => {
+            if (button.textContent.trim().toUpperCase() === "END INVENTORY") {
+                button.disabled = true;
+            }
+        });
+
+    } catch (error) {
+        setStatus("Unable to complete session: " + error.message);
+    }
+}
+    
 function setStatus(message) {
 
     document.getElementById("status").textContent = message;
