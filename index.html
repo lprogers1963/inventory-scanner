@@ -604,6 +604,10 @@ async function endSession() {
         document.getElementById("entryScreen").classList.add("hidden");
         document.getElementById("setupScreen").classList.remove("hidden");
 
+        // Clear employee and location selections
+        document.getElementById("employee").selectedIndex = 0;
+        document.getElementById("location").selectedIndex = 0;
+
         // Re-enable starting a new inventory
         document.getElementById("startButton").disabled = false;
 
