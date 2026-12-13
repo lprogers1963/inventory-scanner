@@ -165,6 +165,7 @@ th { background: #eee; }
     <table>
         <thead>
             <tr>
+                <th>Product Name</th>
                 <th>UPC</th>
                 <th>Quantity</th>
             </tr>
@@ -490,27 +491,31 @@ async function addItem() {
 
         const table = document.getElementById("recentEntries");
         const row = table.insertRow(0);
-
+        
+        // Recent entries: Product Name, UPC, Quantity
         row.insertCell(0).textContent = productName;
         row.insertCell(1).textContent = upc;
         row.insertCell(2).textContent = quantity;
-
+        
         savedEntries++;
-
+        
         document.getElementById("entryCount").textContent =
             "Entries saved: " + savedEntries;
-
+        
+        // Clear entry fields after successful save
         document.getElementById("upc").value = "";
+        document.getElementById("productName").value = "";
         document.getElementById("quantity").value = "";
-
+        
+        document.getElementById("productName").readOnly = false;
+        document.getElementById("productName").placeholder = "Product name will appear here";
+        
         document.getElementById("upc").focus();
-
-        setStatus("Item saved successfully.");
-
-    }
-    catch (error) {
-
-        setStatus("Unable to save item: " + error.message);
+        
+        setStatus("Item saved successfully.");    }
+            catch (error) {
+        
+                setStatus("Unable to save item: " + error.message);
 
     }
 
