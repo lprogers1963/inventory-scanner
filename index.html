@@ -655,8 +655,57 @@ async function lookupScannedProduct(upc) {
         setStatus("Product lookup failed: " + error.message);
     }
 }
-    
 
+
+async function loadCompletedSessions() {
+
+    const select = document.getElementById("completedSessionSelect");
+    const reopenButton = document.getElementById("reopenButton");
+
+    select.innerHTML = '<option value="">Loading sessions...</option>';
+    reopenButton.disabled = true;
+
+    try {
+        const sessions = await callBridge("getCompletedSessions");
+
+        select.innerHTML = '<option value="">Select a session...</option>';
+
+        if (!sessions || sessions.length === 0) {
+            select.innerHTML = '<option value="">No completed sessions found</option>';
+            setSetupStatus("No completed inventory sessions were found.");
+            return;
+        }
+
+        sessions.forEach(session => {
+            const option = document.createElement("option");
+
+            option.value = session.sessionId;
+            option.textContent =
+                session.employee + " | " +
+                session.location + " | " +
+                session.inventoryDate;
+
+            select.appendChild(option);
+        });
+
+        setSetupStatus(sessions.length + " completed session(s) loaded.");
+
+    } catch (error) {
+        select.innerHTML = '<option value="">Unable to load sessions</option>';
+        setSetupStatus("Unable to load completed sessions: " + error.message);
+    }
+}
+
+// ReOpen Button Status
+
+document.getElementById("completedSessionSelect")
+    .addEventListener("change", function() {
+
+        document.getElementById("reopenButton").disabled =
+            !this.value;
+
+    });
+    
 // Default inventory date
 
 document.getElementById("inventoryDate").value =
