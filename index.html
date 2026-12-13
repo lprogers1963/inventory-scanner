@@ -491,8 +491,9 @@ async function addItem() {
         const table = document.getElementById("recentEntries");
         const row = table.insertRow(0);
 
-        row.insertCell(0).textContent = upc;
-        row.insertCell(1).textContent = quantity;
+        row.insertCell(0).textContent = productName;
+        row.insertCell(1).textContent = upc;
+        row.insertCell(2).textContent = quantity;
 
         savedEntries++;
 
@@ -500,7 +501,7 @@ async function addItem() {
             "Entries saved: " + savedEntries;
 
         document.getElementById("upc").value = "";
-        document.getElementById("productname").value = "";
+        document.getElementById("productName").value = "";
         document.getElementById("quantity").value = "";
 
         document.getElementById("upc").focus();
