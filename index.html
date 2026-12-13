@@ -672,6 +672,8 @@ async function loadCompletedSessions() {
     try {
         const sessions = await callBridge("getCompletedSessions");
 
+        console.log("Completed sessions returned:", sessions);
+
         select.innerHTML = '<option value="">Select a session...</option>';
 
         if (!sessions || sessions.length === 0) {
