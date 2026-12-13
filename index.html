@@ -469,9 +469,18 @@ async function addItem() {
 
         setStatus("Saving inventory item...");
 
+        const productName = document.getElementById("productName").value.trim();
+        
+        if (!productName) {
+            setStatus("Please enter a product name.");
+            document.getElementById("productName").focus();
+            return;
+        }
+        
         const result = await callBridge("addItem", {
             sessionId: currentSession.sessionId,
             upc: upc,
+            productName: productName,
             quantity: Number(quantity)
         });
 
@@ -491,6 +500,7 @@ async function addItem() {
             "Entries saved: " + savedEntries;
 
         document.getElementById("upc").value = "";
+        document.getElementById("productname").value = "";
         document.getElementById("quantity").value = "";
 
         document.getElementById("upc").focus();
