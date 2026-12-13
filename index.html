@@ -554,6 +554,10 @@ async function addItem() {
 
 }
 
+function setSetupStatus(message) {
+    document.getElementById("setupStatus").textContent = message;
+}
+    
 async function endSession() {
 
     if (!currentSession || !currentSession.sessionId) {
