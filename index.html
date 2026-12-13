@@ -558,8 +558,8 @@ function setSetupStatus(message) {
     document.getElementById("setupStatus").textContent = message;
 }
     
-async function endSession() {
 
+async function endSession() {
     if (!currentSession || !currentSession.sessionId) {
         setStatus("No active inventory session.");
         return;
@@ -580,31 +580,39 @@ async function endSession() {
 
         setStatus("Inventory session completed successfully.");
 
-        // Prevent further inventory entries
-        document.getElementById("upc").disabled = true;
-        document.getElementById("productName").disabled = true;
-        document.getElementById("quantity").disabled = true;
+        // Clear the active session
+        currentSession = null;
 
-        // Disable Add Item button
-        const buttons = document.querySelectorAll("button");
+        // Reset the entry screen
+        document.getElementById("upc").value = "";
+        document.getElementById("productName").value = "";
+        document.getElementById("quantity").value = "1";
 
-        buttons.forEach(button => {
-            if (button.textContent.trim().toUpperCase() === "ADD ITEM") {
-                button.disabled = true;
-            }
-        });
+        document.getElementById("upc").disabled = false;
+        document.getElementById("productName").disabled = false;
+        document.getElementById("quantity").disabled = false;
 
-        // Disable End Inventory button
-        buttons.forEach(button => {
-            if (button.textContent.trim().toUpperCase() === "END INVENTORY") {
-                button.disabled = true;
-            }
-        });
+        document.getElementById("entryCount").textContent =
+            "Entries saved: 0";
+
+        document.getElementById("recentEntries").innerHTML = "";
+
+        // Return to setup screen
+        document.getElementById("entryScreen").classList.add("hidden");
+        document.getElementById("setupScreen").classList.remove("hidden");
+
+        // Re-enable starting a new inventory
+        document.getElementById("startButton").disabled = false;
+
+        setSetupStatus(
+            "Inventory completed. You can start a new inventory or reopen a completed session."
+        );
 
     } catch (error) {
         setStatus("Unable to complete session: " + error.message);
     }
 }
+
     
 function setStatus(message) {
 
