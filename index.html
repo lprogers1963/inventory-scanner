@@ -698,6 +698,72 @@ async function loadCompletedSessions() {
         setSetupStatus("Unable to load completed sessions: " + error.message);
     }
 }
+    
+async function reopenSelectedSession() {
+
+    const select = document.getElementById("completedSessionSelect");
+    const selectedOption = select.options[select.selectedIndex];
+
+    if (!select.value) {
+        setSetupStatus("Please select an inventory session.");
+        return;
+    }
+
+    try {
+
+        document.getElementById("reopenButton").disabled = true;
+
+        setSetupStatus("Reopening inventory session...");
+
+        await callBridge("reopenSession", {
+            sessionId: select.value
+        });
+
+        // Restore the selected session details.
+        currentSession = {
+            sessionId: select.value,
+            employee: selectedOption.dataset.employee,
+            location: selectedOption.dataset.location,
+            inventoryDate: selectedOption.dataset.inventoryDate
+        };
+
+        // Display session information.
+        document.getElementById("sessionInfo").innerHTML =
+            "<strong>Employee:</strong> " + escapeHtml(currentSession.employee) +
+            "<br><strong>Location:</strong> " + escapeHtml(currentSession.location) +
+            "<br><strong>Date:</strong> " + escapeHtml(currentSession.inventoryDate) +
+            "<br><strong>Session:</strong> " + escapeHtml(currentSession.sessionId);
+
+        // Switch to inventory entry screen.
+        document.getElementById("setupScreen").classList.add("hidden");
+        document.getElementById("entryScreen").classList.remove("hidden");
+
+        // Reset the entry display for this browser session.
+        savedEntries = 0;
+
+        document.getElementById("entryCount").textContent =
+            "Entries saved: 0";
+
+        document.getElementById("recentEntries").innerHTML = "";
+
+        document.getElementById("upc").disabled = false;
+        document.getElementById("productName").disabled = false;
+        document.getElementById("quantity").disabled = false;
+
+        document.getElementById("upc").focus();
+
+        setStatus("Inventory session reopened successfully.");
+
+    }
+    catch (error) {
+
+        document.getElementById("reopenButton").disabled = false;
+
+        setSetupStatus("Unable to reopen session: " + error.message);
+
+    }
+}
+
 
 // ReOpen Button Status
 
