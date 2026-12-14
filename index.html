@@ -176,7 +176,14 @@ th { background: #eee; }
     </div>
 
 </div>
-    
+
+<div style="margin-top:20px;">
+    <button type="button"
+        id="exportCsvButton"
+        onclick="exportInventoryCSV()">
+        EXPORT INVENTORY TO CSV
+    </button>
+</div>    
 
 <div id="setupStatus" style="
     margin-top:15px;
@@ -909,6 +916,84 @@ async function reviewSelectedSession() {
         reviewButton.disabled = false;
     }
 }
+
+
+function exportInventoryCSV() {
+    const select = document.getElementById("completedSessionSelect");
+
+    if (!select.value) {
+        setSetupStatus("Please select an inventory session.");
+        return;
+    }
+
+    const selectedOption = select.options[select.selectedIndex];
+
+    const employee = selectedOption.dataset.employee;
+    const location = selectedOption.dataset.location;
+    const inventoryDate = selectedOption.dataset.inventoryDate;
+    const sessionId = select.value;
+
+    const rows = [
+        [
+            "SessionID",
+            "InventoryDate",
+            "Location",
+            "Employee",
+            "UPC",
+            "ProductName",
+            "TotalQuantity"
+        ]
+    ];
+
+    const tbody = document.getElementById("reviewTableBody");
+
+    Array.from(tbody.querySelectorAll("tr")).forEach(row => {
+        const cells = row.querySelectorAll("td");
+
+        rows.push([
+            sessionId,
+            inventoryDate,
+            location,
+            employee,
+            cells[0].textContent.trim(),
+            cells[1].textContent.trim(),
+            cells[2].textContent.trim()
+        ]);
+    });
+
+    function escapeCSV(value) {
+        return '"' + String(value).replace(/"/g, '""') + '"';
+    }
+
+    const csvContent = rows
+        .map(row => row.map(escapeCSV).join(","))
+        .join("\r\n");
+
+    const blob = new Blob(
+        ["\uFEFF" + csvContent],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    const safeLocation = location.replace(/[^a-z0-9]/gi, "_");
+    const safeEmployee = employee.replace(/[^a-z0-9]/gi, "_");
+
+    link.href = url;
+    link.download =
+        "Inventory_" + safeLocation + "_" +
+        inventoryDate + "_" + safeEmployee + ".csv";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+
+    setSetupStatus("Inventory CSV exported successfully.");
+}
+    
 
 // ReOpen & Review Button Status
 
