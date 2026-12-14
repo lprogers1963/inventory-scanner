@@ -137,6 +137,14 @@ th { background: #eee; }
     REOPEN INVENTORY
 </button>
 
+<br><br>
+
+<button type="button" class="secondary"
+    id="reviewButton"
+    onclick="reviewSelectedSession()"
+    disabled>
+    REVIEW INVENTORY
+</button>    
 
 <div id="setupStatus" style="
     margin-top:15px;
@@ -785,6 +793,41 @@ async function reopenSelectedSession() {
     }
 }
 
+async function reviewSelectedSession() {
+    const select = document.getElementById("completedSessionSelect");
+
+    if (!select.value) {
+        setSetupStatus("Please select an inventory session.");
+        return;
+    }
+
+    try {
+        document.getElementById("reviewButton").disabled = true;
+        setSetupStatus("Loading inventory records...");
+
+        const items = await callBridge("getInventorySessionItems", {
+            sessionId: select.value
+        });
+
+        console.log("Inventory session items:", items);
+
+        if (!items || items.length === 0) {
+            setSetupStatus("No inventory records were found for this session.");
+            document.getElementById("reviewButton").disabled = false;
+            return;
+        }
+
+        setSetupStatus(
+            items.length + " inventory record(s) successfully retrieved."
+        );
+
+        document.getElementById("reviewButton").disabled = false;
+
+    } catch (error) {
+        setSetupStatus("Unable to load inventory records: " + error.message);
+        document.getElementById("reviewButton").disabled = false;
+    }
+}
 
 // ReOpen Button Status
 
