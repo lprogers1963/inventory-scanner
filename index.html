@@ -144,7 +144,39 @@ th { background: #eee; }
     onclick="reviewSelectedSession()"
     disabled>
     REVIEW INVENTORY
-</button>    
+</button>
+
+
+<div id="inventoryReview" class="hidden" style="margin-top:25px;">
+
+    <hr>
+
+    <h3>Inventory Review</h3>
+
+    <div id="reviewSessionInfo" style="margin-bottom:15px;"></div>
+
+    <div id="reviewSummary" style="margin-bottom:15px;"></div>
+
+    <div style="overflow-x:auto;">
+
+        <table id="reviewTable" style="width:100%; border-collapse:collapse;">
+
+            <thead>
+                <tr>
+                    <th style="text-align:left; padding:8px;">UPC</th>
+                    <th style="text-align:left; padding:8px;">Product Name</th>
+                    <th style="text-align:right; padding:8px;">Quantity</th>
+                </tr>
+            </thead>
+
+            <tbody id="reviewTableBody"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+    
 
 <div id="setupStatus" style="
     margin-top:15px;
@@ -795,6 +827,7 @@ async function reopenSelectedSession() {
 
 async function reviewSelectedSession() {
     const select = document.getElementById("completedSessionSelect");
+    const reviewButton = document.getElementById("reviewButton");
 
     if (!select.value) {
         setSetupStatus("Please select an inventory session.");
@@ -802,30 +835,57 @@ async function reviewSelectedSession() {
     }
 
     try {
-        document.getElementById("reviewButton").disabled = true;
+        reviewButton.disabled = true;
         setSetupStatus("Loading inventory records...");
 
         const items = await callBridge("getInventorySessionItems", {
             sessionId: select.value
         });
 
-        console.log("Inventory session items:", items);
-
         if (!items || items.length === 0) {
             setSetupStatus("No inventory records were found for this session.");
-            document.getElementById("reviewButton").disabled = false;
+            document.getElementById("inventoryReview").classList.add("hidden");
             return;
         }
 
-        setSetupStatus(
-            items.length + " inventory record(s) successfully retrieved."
-        );
+        const selectedOption = select.options[select.selectedIndex];
 
-        document.getElementById("reviewButton").disabled = false;
+        document.getElementById("reviewSessionInfo").innerHTML =
+            "<strong>Employee:</strong> " + escapeHtml(selectedOption.dataset.employee) +
+            "<br><strong>Location:</strong> " + escapeHtml(selectedOption.dataset.location) +
+            "<br><strong>Inventory Date:</strong> " + escapeHtml(selectedOption.dataset.inventoryDate);
+
+        let totalQuantity = 0;
+        const tbody = document.getElementById("reviewTableBody");
+
+        tbody.innerHTML = "";
+
+        items.forEach(item => {
+            totalQuantity += Number(item.quantity) || 0;
+
+            const row = document.createElement("tr");
+
+            row.innerHTML =
+                "<td style='padding:8px;'>" + escapeHtml(item.upc) + "</td>" +
+                "<td style='padding:8px;'>" + escapeHtml(item.productName) + "</td>" +
+                "<td style='padding:8px; text-align:right;'>" +
+                (Number(item.quantity) || 0) + "</td>";
+
+            tbody.appendChild(row);
+        });
+
+        document.getElementById("reviewSummary").innerHTML =
+            "<strong>Records:</strong> " + items.length +
+            " &nbsp; | &nbsp; <strong>Total Quantity:</strong> " + totalQuantity;
+
+        document.getElementById("inventoryReview").classList.remove("hidden");
+
+        setSetupStatus("Inventory review loaded successfully.");
 
     } catch (error) {
         setSetupStatus("Unable to load inventory records: " + error.message);
-        document.getElementById("reviewButton").disabled = false;
+    } finally {
+        reviewButton.disabled = false;
     }
 }
 
