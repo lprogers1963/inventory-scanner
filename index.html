@@ -966,8 +966,17 @@ function exportInventoryCSV() {
     }
 
     const csvContent = rows
-        .map(row => row.map(escapeCSV).join(","))
-        .join("\r\n");
+    .map((row, index) => {
+        return row.map((value, columnIndex) => {
+            // Force UPC column to text when opened in Excel
+            if (index > 0 && columnIndex === 4) {
+                value = '="' + String(value).replace(/"/g, '""') + '"';
+            }
+
+            return escapeCSV(value);
+        }).join(",");
+    })
+    .join("\r\n");
 
     const blob = new Blob(
         ["\uFEFF" + csvContent],
