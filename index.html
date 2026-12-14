@@ -87,7 +87,7 @@ th { background: #eee; }
 
 <div class="container">
 
-<h2>Restaurant Inventory</h2>
+<h2>4 Shadows Inventory</h2>
 
 <!-- SESSION SETUP -->
 
@@ -829,14 +829,14 @@ async function reviewSelectedSession() {
     }
 }
 
-// ReOpen Button Status
+// ReOpen & Review Button Status
 
 document.getElementById("completedSessionSelect")
     .addEventListener("change", function() {
+        const hasSelection = !!this.value;
 
-        document.getElementById("reopenButton").disabled =
-            !this.value;
-
+        document.getElementById("reopenButton").disabled = !hasSelection;
+        document.getElementById("reviewButton").disabled = !hasSelection;
     });
     
 // Default inventory date
