@@ -825,6 +825,7 @@ async function reopenSelectedSession() {
     }
 }
 
+
 async function reviewSelectedSession() {
     const select = document.getElementById("completedSessionSelect");
     const reviewButton = document.getElementById("reviewButton");
@@ -855,13 +856,32 @@ async function reviewSelectedSession() {
             "<br><strong>Location:</strong> " + escapeHtml(selectedOption.dataset.location) +
             "<br><strong>Inventory Date:</strong> " + escapeHtml(selectedOption.dataset.inventoryDate);
 
+        // Consolidate duplicate UPCs
+        const consolidated = {};
+
+        items.forEach(item => {
+            const upc = String(item.upc).trim();
+
+            if (!consolidated[upc]) {
+                consolidated[upc] = {
+                    upc: upc,
+                    productName: item.productName,
+                    quantity: 0
+                };
+            }
+
+            consolidated[upc].quantity += Number(item.quantity) || 0;
+        });
+
+        const products = Object.values(consolidated);
+
         let totalQuantity = 0;
         const tbody = document.getElementById("reviewTableBody");
 
         tbody.innerHTML = "";
 
-        items.forEach(item => {
-            totalQuantity += Number(item.quantity) || 0;
+        products.forEach(item => {
+            totalQuantity += item.quantity;
 
             const row = document.createElement("tr");
 
@@ -869,13 +889,14 @@ async function reviewSelectedSession() {
                 "<td style='padding:8px;'>" + escapeHtml(item.upc) + "</td>" +
                 "<td style='padding:8px;'>" + escapeHtml(item.productName) + "</td>" +
                 "<td style='padding:8px; text-align:right;'>" +
-                (Number(item.quantity) || 0) + "</td>";
+                item.quantity + "</td>";
 
             tbody.appendChild(row);
         });
 
         document.getElementById("reviewSummary").innerHTML =
-            "<strong>Records:</strong> " + items.length +
+            "<strong>Original Records:</strong> " + items.length +
+            " &nbsp; | &nbsp; <strong>Unique Products:</strong> " + products.length +
             " &nbsp; | &nbsp; <strong>Total Quantity:</strong> " + totalQuantity;
 
         document.getElementById("inventoryReview").classList.remove("hidden");
