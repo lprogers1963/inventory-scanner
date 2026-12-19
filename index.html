@@ -80,14 +80,59 @@ th { background: #eee; }
     margin-top: 15px;
     overflow-wrap: anywhere;
 }
+    #splashScreen {
+    position: fixed;
+    inset: 0;
+    background-color: #000000;
+    z-index: 99999;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    transition: opacity 0.5s ease;
+}
+
+#splashLogo {
+    width: 85%;
+    max-width: 450px;
+    max-height: 70vh;
+    object-fit: contain;
+}
+
+#splashStatus {
+    color: #FFD700;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    text-align: center;
+    margin-top: 20px;
+}
+
+#splashScreen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
 </style>
 </head>
 
 <body>
+<div id="splashScreen">
+
+    <img
+        id="splashLogo"
+        src="PubPilot Golden Pint Analytics Logo.png"
+        alt="PubPilot">
+
+    <div id="splashStatus">
+        Initializing PubPilot...
+    </div>
+
+</div>
 
 <div class="container">
 
-<h2>4 Shadows Inventory</h2>
+<h2>PubPilot Inventory</h2>
 
 <!-- SESSION SETUP -->
 
@@ -278,8 +323,31 @@ let matchingScanCount = 0;
 
 // Connect to Apps Script
 
-window.addEventListener("load", function() {
+window.addEventListener("load", async function() {
+
+    const splash = document.getElementById("splashScreen");
+    const status = document.getElementById("splashStatus");
+
+    status.textContent = "Initializing PubPilot...";
+
+    // Start loading employees and locations.
     loadSetupData();
+
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    status.textContent = "Loading application...";
+
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    status.textContent = "Welcome to PubPilot";
+
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    splash.classList.add("fade-out");
+
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    splash.remove();
 });
 
 async function callBridge(action, payload = {}) {
